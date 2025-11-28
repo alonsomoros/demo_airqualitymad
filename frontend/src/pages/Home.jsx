@@ -14,6 +14,19 @@ const Home = () => {
                     <Link to="/subscribe" className="btn-primary" style={{ fontSize: '1.2rem', padding: '1rem 2rem' }}>
                         Suscribirse a Alertas
                     </Link>
+
+                    <p style={{ marginTop: '1.5rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                        ¿Ya tienes una suscripción?{' '}
+                        <Link
+                            to="/unsubscribe"
+                            style={{
+                                color: 'var(--accent-primary)',
+                                textDecoration: 'underline'
+                            }}
+                        >
+                            Cancelar suscripción
+                        </Link>
+                    </p>
                 </div>
 
                 <div style={{ borderTop: '1px solid var(--glass-border)', paddingTop: '2rem' }}>

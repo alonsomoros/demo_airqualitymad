@@ -17,10 +17,13 @@ const getColorForString = (str) => {
     return TYPE_COLORS[Math.abs(hash) % TYPE_COLORS.length];
 };
 
+import Modal from '../components/Modal';
+
 const Subscribe = () => {
     const navigate = useNavigate();
     const [step, setStep] = useState(1);
     const [searchTerm, setSearchTerm] = useState('');
+    const [showPrivacyModal, setShowPrivacyModal] = useState(false);
     const [formData, setFormData] = useState({
         email: '',
         municipios: [],
@@ -54,7 +57,19 @@ const Subscribe = () => {
         );
     }, [searchTerm]);
 
-    const nextStep = () => setStep(step + 1);
+    const nextStep = () => {
+        if (step === 1) {
+            setShowPrivacyModal(true);
+        } else {
+            setStep(step + 1);
+        }
+    };
+
+    const handlePrivacyAccept = () => {
+        setShowPrivacyModal(false);
+        setStep(step + 1);
+    };
+
     const prevStep = () => setStep(step - 1);
 
     const handleSubmit = async (e) => {
@@ -113,6 +128,26 @@ const Subscribe = () => {
 
     return (
         <div className="container" style={{ paddingTop: '2rem' }}>
+            <Modal
+                isOpen={showPrivacyModal}
+                onClose={() => setShowPrivacyModal(false)}
+                onConfirm={handlePrivacyAccept}
+                title="Privacidad de Datos"
+                confirmText="Aceptar y Continuar"
+            >
+                <p>
+                    Para continuar con el proceso de suscripción, necesitamos tu consentimiento para tratar tus datos personales (correo electrónico y preferencias de zona).
+                </p>
+                <ul style={{ margin: '1rem 0', paddingLeft: '1.5rem' }}>
+                    <li>Tus datos solo se usarán para enviarte las alertas solicitadas.</li>
+                    <li>No compartiremos tu información con terceros.</li>
+                    <li>Puedes darte de baja en cualquier momento.</li>
+                </ul>
+                <p style={{ fontSize: '0.9rem' }}>
+                    Al hacer clic en "Aceptar", confirmas que has leído y aceptas nuestra política de privacidad.
+                </p>
+            </Modal>
+
             <div className="glass-card animate-fade-in" style={{ maxWidth: '800px', margin: '0 auto' }}>
                 <h2 style={{ textAlign: 'center', marginBottom: '2rem' }}>Configura tus Alertas</h2>
 
@@ -134,7 +169,8 @@ const Subscribe = () => {
                             <input type="email" placeholder="ejemplo@correo.com" value={formData.email}
                                 onChange={handleInputChange} required autoFocus />
                             <div style={{ textAlign: 'right', marginTop: '1rem' }}>
-                                <button type="button" className="btn-primary" onClick={nextStep} disabled={!formData.email}>
+                                <button type="button" className="btn-primary" onClick={nextStep}
+                                    disabled={!formData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)}>
                                     Siguiente
                                 </button>
                             </div>
@@ -168,7 +204,7 @@ const Subscribe = () => {
                     {step === 3 && (
                         <div className="animate-fade-in">
                             <h3>Paso 3: Tipos de Polen</h3>
-                            <p style={{ color: 'var(--text-secondary)' }}>Selecciona tus alergias.</p>
+                            <p style={{ color: 'var(--text-secondary)' }}>Selecciona tus alergias (opcional).</p>
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', maxHeight: '400px', overflowY: 'auto' }}>
                                 {POLLEN_TYPES.map(p => {
                                     const isSelected = formData.polenes.includes(p);
@@ -177,7 +213,7 @@ const Subscribe = () => {
                             </div>
                             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '2rem' }}>
                                 <button type="button" className="btn-secondary" onClick={prevStep}>Atrás</button>
-                                <button type="button" className="btn-primary" onClick={nextStep} disabled={formData.polenes.length === 0}>
+                                <button type="button" className="btn-primary" onClick={nextStep}>
                                     Siguiente
                                 </button>
                             </div>
@@ -187,7 +223,7 @@ const Subscribe = () => {
                     {step === 4 && (
                         <div className="animate-fade-in">
                             <h3>Paso 4: Compuestos del Aire</h3>
-                            <p style={{ color: 'var(--text-secondary)' }}>Selecciona los contaminantes a monitorizar.</p>
+                            <p style={{ color: 'var(--text-secondary)' }}>Selecciona los contaminantes a monitorizar (opcional).</p>
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', maxHeight: '400px', overflowY: 'auto' }}>
                                 {AIR_COMPOUNDS.map(c => {
                                     const isSelected = formData.airCompounds.includes(c);
@@ -196,7 +232,7 @@ const Subscribe = () => {
                             </div>
                             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '2rem' }}>
                                 <button type="button" className="btn-secondary" onClick={prevStep}>Atrás</button>
-                                <button type="submit" className="btn-primary" disabled={formData.airCompounds.length === 0}>
+                                <button type="submit" className="btn-primary">
                                     Confirmar Suscripción
                                 </button>
                             </div>

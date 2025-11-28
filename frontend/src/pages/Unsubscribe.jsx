@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import Modal from '../components/Modal';
 
 const Unsubscribe = () => {
     const navigate = useNavigate();
     const [email, setEmail] = useState('');
     const [loading, setLoading] = useState(false);
+    const [showConfirmModal, setShowConfirmModal] = useState(false);
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+    const handleConfirmDelete = async () => {
+        setShowConfirmModal(false);
         setLoading(true);
 
         const payload = {
@@ -40,8 +42,36 @@ const Unsubscribe = () => {
         }
     };
 
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        setShowConfirmModal(true);
+    };
+
     return (
         <div className="container" style={{ paddingTop: '2rem' }}>
+            <Modal
+                isOpen={showConfirmModal}
+                onClose={() => setShowConfirmModal(false)}
+                onConfirm={handleConfirmDelete}
+                title="¿Estás seguro?"
+                confirmText="Sí, eliminar todo"
+                isDestructive={true}
+            >
+                <p>
+                    Estás a punto de cancelar tu suscripción para <strong>{email}</strong>.
+                </p>
+                <p style={{ marginTop: '1rem' }}>
+                    Esta acción eliminará permanentemente:
+                </p>
+                <ul style={{ margin: '0.5rem 0', paddingLeft: '1.5rem' }}>
+                    <li>Tu dirección de correo de nuestra base de datos.</li>
+                    <li>Todas tus configuraciones de alertas (municipios, polen, aire).</li>
+                </ul>
+                <p style={{ marginTop: '1rem', fontWeight: 'bold' }}>
+                    Dejarás de recibir alertas inmediatamente.
+                </p>
+            </Modal>
+
             <div className="glass-card animate-fade-in" style={{ maxWidth: '600px', margin: '0 auto' }}>
                 <h2 style={{ textAlign: 'center', marginBottom: '1rem' }}>Cancelar Suscripción</h2>
                 <p style={{ color: 'var(--text-secondary)', textAlign: 'center', marginBottom: '2rem' }}>
@@ -78,7 +108,7 @@ const Unsubscribe = () => {
                         <button
                             type="submit"
                             className="btn-primary"
-                            disabled={!email || loading}
+                            disabled={!email || loading || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)}
                             style={{ flex: 1, background: loading ? 'var(--glass-bg)' : 'var(--accent-primary)' }}
                         >
                             {loading ? 'Procesando...' : 'Cancelar Suscripción'}
