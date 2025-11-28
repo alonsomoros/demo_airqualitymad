@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MUNICIPIOS, POLLEN_TYPES, AIR_COMPOUNDS } from '../data/constants';
+import { sendSubscriptionConfirmation } from '../services/emailService';
 
 // Paleta de colores "Tipo Pokemon" (Vibrantes pero legibles en dark mode)
 const TYPE_COLORS = [
@@ -95,6 +96,8 @@ const Subscribe = () => {
             });
 
             if (response.ok) {
+                // Enviar correo de confirmación
+                await sendSubscriptionConfirmation(formData.email, formData);
                 alert("¡Suscripción realizada con éxito!");
                 navigate('/');
             } else {

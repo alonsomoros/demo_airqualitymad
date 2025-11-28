@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../components/Modal';
+import { sendUnsubscriptionConfirmation } from '../services/emailService';
 
 const Unsubscribe = () => {
     const navigate = useNavigate();
@@ -27,6 +28,8 @@ const Unsubscribe = () => {
             });
 
             if (response.ok) {
+                // Enviar correo de confirmación
+                await sendUnsubscriptionConfirmation(email);
                 alert("Tu suscripción ha sido cancelada exitosamente.");
                 navigate('/');
             } else {
