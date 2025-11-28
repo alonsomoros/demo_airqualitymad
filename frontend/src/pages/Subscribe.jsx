@@ -65,6 +65,9 @@ const Subscribe = () => {
         if (step === 1) {
             setShowPrivacyModal(true);
         } else {
+            if (step === 2) {
+                setSearchTerm(''); // Limpiar búsqueda al salir del paso de municipios
+            }
             setStep(step + 1);
         }
     };
@@ -74,7 +77,10 @@ const Subscribe = () => {
         setStep(step + 1);
     };
 
-    const prevStep = () => setStep(step - 1);
+    const prevStep = () => {
+        setSearchTerm(''); // Limpiar búsqueda al cambiar de paso
+        setStep(step - 1);
+    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -207,99 +213,106 @@ const Subscribe = () => {
                                 </button>
                             </div>
                         </div>
-                    )}
+                    )
+                    }
 
-                    {step === 3 && (
-                        <div className="animate-fade-in">
-                            <h3>Paso 3: Tipos de Polen</h3>
-                            <p style={{ color: 'var(--text-secondary)' }}>Selecciona tus alergias (opcional).</p>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', maxHeight: '400px', overflowY: 'auto' }}>
-                                {POLLEN_TYPES.map(p => {
-                                    const isSelected = formData.polenes.includes(p);
-                                    return renderOption(p, isSelected, () => toggleSelection('polenes', p));
-                                })}
+                    {
+                        step === 3 && (
+                            <div className="animate-fade-in">
+                                <h3>Paso 3: Tipos de Polen</h3>
+                                <p style={{ color: 'var(--text-secondary)' }}>Selecciona tus alergias (opcional).</p>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', maxHeight: '400px', overflowY: 'auto' }}>
+                                    {POLLEN_TYPES.map(p => {
+                                        const isSelected = formData.polenes.includes(p);
+                                        return renderOption(p, isSelected, () => toggleSelection('polenes', p));
+                                    })}
+                                </div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '2rem' }}>
+                                    <button type="button" className="btn-secondary" onClick={prevStep}>Atrás</button>
+                                    <button type="button" className="btn-primary" onClick={nextStep}>
+                                        Siguiente
+                                    </button>
+                                </div>
                             </div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '2rem' }}>
-                                <button type="button" className="btn-secondary" onClick={prevStep}>Atrás</button>
-                                <button type="button" className="btn-primary" onClick={nextStep}>
-                                    Siguiente
-                                </button>
-                            </div>
-                        </div>
-                    )}
+                        )
+                    }
 
-                    {step === 4 && (
-                        <div className="animate-fade-in">
-                            <h3>Paso 4: Compuestos del Aire</h3>
-                            <p style={{ color: 'var(--text-secondary)' }}>Selecciona los contaminantes a monitorizar (opcional).</p>
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', maxHeight: '400px', overflowY: 'auto' }}>
-                                {AIR_COMPOUNDS.map(c => {
-                                    const isSelected = formData.airCompounds.includes(c);
-                                    return renderOption(c, isSelected, () => toggleSelection('airCompounds', c));
-                                })}
+                    {
+                        step === 4 && (
+                            <div className="animate-fade-in">
+                                <h3>Paso 4: Compuestos del Aire</h3>
+                                <p style={{ color: 'var(--text-secondary)' }}>Selecciona los contaminantes a monitorizar (opcional).</p>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', maxHeight: '400px', overflowY: 'auto' }}>
+                                    {AIR_COMPOUNDS.map(c => {
+                                        const isSelected = formData.airCompounds.includes(c);
+                                        return renderOption(c, isSelected, () => toggleSelection('airCompounds', c));
+                                    })}
+                                </div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '2rem' }}>
+                                    <button type="button" className="btn-secondary" onClick={prevStep}>Atrás</button>
+                                    <button type="submit" className="btn-primary">
+                                        Confirmar Suscripción
+                                    </button>
+                                </div>
                             </div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '2rem' }}>
-                                <button type="button" className="btn-secondary" onClick={prevStep}>Atrás</button>
-                                <button type="submit" className="btn-primary">
-                                    Confirmar Suscripción
-                                </button>
-                            </div>
-                        </div>
-                    )}
+                        )
+                    }
 
-                    {step === 5 && (
-                        <div className="animate-fade-in">
-                            <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-                                <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>✅</div>
-                                <h3 style={{ color: 'var(--accent-primary)', marginBottom: '1rem' }}>¡Suscripción Completada!</h3>
-                                <p style={{ color: 'var(--text-secondary)' }}>
-                                    Tu suscripción se ha creado exitosamente. Recibirás un correo de confirmación.
-                                </p>
-                            </div>
+                    {
+                        step === 5 && (
+                            <div className="animate-fade-in">
+                                <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+                                    <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>✅</div>
+                                    <h3 style={{ color: 'var(--accent-primary)', marginBottom: '1rem' }}>¡Suscripción Completada!</h3>
+                                    <p style={{ color: 'var(--text-secondary)' }}>
+                                        Tu suscripción se ha creado exitosamente. Recibirás un correo de confirmación.
+                                    </p>
+                                </div>
 
-                            <div style={{
-                                background: 'linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%)',
-                                border: '1px solid var(--accent-primary)',
-                                borderRadius: '12px',
-                                padding: '2rem',
-                                marginBottom: '2rem'
-                            }}>
-                                <h4 style={{ marginBottom: '1rem', textAlign: 'center' }}>📧 Prueba tus Alertas</h4>
-                                <p style={{ color: 'var(--text-secondary)', textAlign: 'center', marginBottom: '1.5rem', fontSize: '0.95rem' }}>
-                                    ¿Quieres ver cómo se verán las alertas que recibirás? Envía un correo de prueba basado en tus preferencias.
-                                </p>
-                                <button
-                                    type="button"
-                                    className="btn-primary"
-                                    onClick={async () => {
-                                        try {
-                                            await sendTestAlertEmail(formData.email, formData);
-                                            showToast('¡Correo de prueba enviado! Revisa tu bandeja de entrada.', 'success');
-                                        } catch (error) {
-                                            showToast('Hubo un error al enviar el correo de prueba. Inténtalo más tarde.', 'error');
-                                        }
-                                    }}
-                                    style={{ width: '100%', padding: '1rem' }}
-                                >
-                                    ✉️ Enviar Correo de Prueba
-                                </button>
-                            </div>
+                                <div style={{
+                                    background: 'linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%)',
+                                    border: '1px solid var(--accent-primary)',
+                                    borderRadius: '12px',
+                                    padding: '2rem',
+                                    marginBottom: '2rem'
+                                }}>
+                                    <h4 style={{ marginBottom: '1rem', textAlign: 'center' }}>📧 Prueba tus Alertas</h4>
+                                    <p style={{ color: 'var(--text-secondary)', textAlign: 'center', marginBottom: '1.5rem', fontSize: '0.95rem' }}>
+                                        ¿Quieres ver cómo se verán las alertas que recibirás? Envía un correo de prueba basado en tus preferencias.
+                                    </p>
+                                    <button
+                                        type="button"
+                                        className="btn-primary"
+                                        onClick={async () => {
+                                            try {
+                                                await sendTestAlertEmail(formData.email, formData);
+                                                showToast('¡Correo de prueba enviado! Revisa tu bandeja de entrada.', 'success');
+                                            } catch (error) {
+                                                showToast('Hubo un error al enviar el correo de prueba. Inténtalo más tarde.', 'error');
+                                            }
+                                        }}
+                                        style={{ width: '100%', padding: '1rem' }}
+                                    >
+                                        ✉️ Enviar Correo de Prueba
+                                    </button>
+                                </div>
 
-                            <div style={{ textAlign: 'center' }}>
-                                <button
-                                    type="button"
-                                    className="btn-secondary"
-                                    onClick={() => navigate('/')}
-                                    style={{ padding: '0.8rem 2rem' }}
-                                >
-                                    Volver al Inicio
-                                </button>
+                                <div style={{ textAlign: 'center' }}>
+                                    <button
+                                        type="button"
+                                        className="btn-secondary"
+                                        onClick={() => navigate('/')}
+                                        style={{ padding: '0.8rem 2rem' }}
+                                    >
+                                        Volver al Inicio
+                                    </button>
+                                </div>
                             </div>
-                        </div>
-                    )}
-                </form>
-            </div>
-        </div>
+                        )
+                    }
+                </form >
+            </div >
+        </div >
     );
 };
 
