@@ -1,25 +1,12 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MUNICIPIOS, POLLEN_TYPES, AIR_COMPOUNDS, getZoneForMunicipio } from '../data/constants';
+import { MUNICIPIOS, POLLEN_TYPES, AIR_COMPOUNDS } from '../data/constants';
 
 // Paleta de colores "Tipo Pokemon" (Vibrantes pero legibles en dark mode)
 const TYPE_COLORS = [
-    '#f87171', // Red (Fire)
-    '#fb923c', // Orange (Fighting)
-    '#fbbf24', // Amber (Electric)
-    '#a3e635', // Lime (Bug)
-    '#4ade80', // Green (Grass)
-    '#2dd4bf', // Teal (Ice)
-    '#22d3ee', // Cyan (Water)
-    '#60a5fa', // Blue (Flying)
-    '#818cf8', // Indigo (Ghost)
-    '#a78bfa', // Violet (Poison)
-    '#c084fc', // Purple (Psychic)
-    '#e879f9', // Fuchsia (Fairy)
-    '#f472b6', // Pink (Psychic)
-    '#fb7185', // Rose (Fire)
-    '#94a3b8', // Slate (Steel)
-    '#a8a29e', // Stone (Rock)
+    '#f87171', '#fb923c', '#fbbf24', '#a3e635', '#4ade80', '#2dd4bf',
+    '#22d3ee', '#60a5fa', '#818cf8', '#a78bfa', '#c084fc', '#e879f9',
+    '#f472b6', '#fb7185', '#94a3b8', '#a8a29e'
 ];
 
 const getColorForString = (str) => {
@@ -27,8 +14,7 @@ const getColorForString = (str) => {
     for (let i = 0; i < str.length; i++) {
         hash = str.charCodeAt(i) + ((hash << 5) - hash);
     }
-    const index = Math.abs(hash) % TYPE_COLORS.length;
-    return TYPE_COLORS[index];
+    return TYPE_COLORS[Math.abs(hash) % TYPE_COLORS.length];
 };
 
 const Subscribe = () => {
@@ -37,7 +23,7 @@ const Subscribe = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [formData, setFormData] = useState({
         email: '',
-        municipios: [], // Array de objetos { name, zone }
+        municipios: [],
         polenes: [],
         airCompounds: []
     });
@@ -48,12 +34,9 @@ const Subscribe = () => {
 
     const toggleMunicipio = (municipio) => {
         const isSelected = formData.municipios.some(m => m.name === municipio.name);
-        let newList;
-        if (isSelected) {
-            newList = formData.municipios.filter(m => m.name !== municipio.name);
-        } else {
-            newList = [...formData.municipios, { name: municipio.name, zone: municipio.zone }];
-        }
+        const newList = isSelected
+            ? formData.municipios.filter(m => m.name !== municipio.name)
+            : [...formData.municipios, { name: municipio.name, zone: municipio.zone }];
         setFormData({ ...formData, municipios: newList });
     };
 
@@ -74,36 +57,55 @@ const Subscribe = () => {
     const nextStep = () => setStep(step + 1);
     const prevStep = () => setStep(step - 1);
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        console.log("Datos enviados al Backend:", formData);
-        alert("¡Suscripción realizada! Revisa la consola para ver el JSON enviado.");
-        navigate('/');
+
+        const payload = {
+            email: formData.email,
+            accion: "guardar",
+            config: {
+                polen: formData.polenes.map(p => ({ nombrePolen: p })),
+                compuestoAire: formData.airCompounds.map(c => ({ nombreCompuesto: c })),
+                zones: formData.municipios
+            }
+        };
+
+        console.log("Datos enviados al Backend:", payload);
+
+        try {
+            const response = await fetch(import.meta.env.VITE_AZURE_ENDPOINT, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (response.ok) {
+                alert("¡Suscripción realizada con éxito!");
+                navigate('/');
+            } else {
+                const errorText = await response.text();
+                console.error("Error del servidor:", errorText);
+                alert("Hubo un error al procesar tu suscripción. Por favor, inténtalo de nuevo.");
+            }
+        } catch (error) {
+            console.error("Error de red:", error);
+            alert("No se pudo conectar con el servidor. Verifica tu conexión e inténtalo de nuevo.");
+        }
     };
 
     const renderOption = (item, isSelected, onClick) => {
         const color = getColorForString(item);
         return (
-            <div
-                key={item}
-                onClick={onClick}
-                style={{
-                    padding: '0.5rem 0.75rem',
-                    borderRadius: '1rem', // Más redondeado tipo "chip"
-                    cursor: 'pointer',
-                    background: isSelected ? color : 'rgba(255, 255, 255, 0.05)',
-                    border: `1px solid ${isSelected ? color : 'rgba(255, 255, 255, 0.1)'}`,
-                    color: isSelected ? '#0f172a' : 'var(--text-primary)', // Texto oscuro si está seleccionado para contraste
-                    fontWeight: isSelected ? '600' : 'normal',
-                    fontSize: '0.9rem',
-                    transition: 'all 0.2s',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    textAlign: 'center',
-                    boxShadow: isSelected ? `0 0 10px ${color}40` : 'none'
-                }}
-            >
+            <div key={item} onClick={onClick} style={{
+                padding: '0.5rem 0.75rem', borderRadius: '1rem', cursor: 'pointer',
+                background: isSelected ? color : 'rgba(255, 255, 255, 0.05)',
+                border: `1px solid ${isSelected ? color : 'rgba(255, 255, 255, 0.1)'}`,
+                color: isSelected ? '#0f172a' : 'var(--text-primary)',
+                fontWeight: isSelected ? '600' : 'normal', fontSize: '0.9rem',
+                transition: 'all 0.2s', display: 'flex', alignItems: 'center',
+                justifyContent: 'center', textAlign: 'center',
+                boxShadow: isSelected ? `0 0 10px ${color}40` : 'none'
+            }}>
                 {item}
             </div>
         );
@@ -114,7 +116,6 @@ const Subscribe = () => {
             <div className="glass-card animate-fade-in" style={{ maxWidth: '800px', margin: '0 auto' }}>
                 <h2 style={{ textAlign: 'center', marginBottom: '2rem' }}>Configura tus Alertas</h2>
 
-                {/* Progress Indicator */}
                 <div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', marginBottom: '2rem' }}>
                     {[1, 2, 3, 4].map(s => (
                         <div key={s} style={{
@@ -130,14 +131,8 @@ const Subscribe = () => {
                         <div className="animate-fade-in">
                             <h3>Paso 1: Tu Correo</h3>
                             <p style={{ color: 'var(--text-secondary)' }}>Donde recibirás las alertas diarias.</p>
-                            <input
-                                type="email"
-                                placeholder="ejemplo@correo.com"
-                                value={formData.email}
-                                onChange={handleInputChange}
-                                required
-                                autoFocus
-                            />
+                            <input type="email" placeholder="ejemplo@correo.com" value={formData.email}
+                                onChange={handleInputChange} required autoFocus />
                             <div style={{ textAlign: 'right', marginTop: '1rem' }}>
                                 <button type="button" className="btn-primary" onClick={nextStep} disabled={!formData.email}>
                                     Siguiente
@@ -150,22 +145,11 @@ const Subscribe = () => {
                         <div className="animate-fade-in">
                             <h3>Paso 2: Municipios</h3>
                             <p style={{ color: 'var(--text-secondary)' }}>Selecciona las zonas.</p>
-
-                            <input
-                                type="text"
-                                placeholder="Buscar municipio..."
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                style={{ marginBottom: '1rem' }}
-                            />
-
+                            <input type="text" placeholder="Buscar municipio..." value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)} style={{ marginBottom: '1rem' }} />
                             <div style={{
-                                display: 'flex',
-                                flexWrap: 'wrap',
-                                gap: '0.5rem',
-                                maxHeight: '400px',
-                                overflowY: 'auto',
-                                paddingRight: '0.5rem'
+                                display: 'flex', flexWrap: 'wrap', gap: '0.5rem', maxHeight: '400px',
+                                overflowY: 'auto', paddingRight: '0.5rem'
                             }}>
                                 {filteredMunicipios.map(m => {
                                     const isSelected = formData.municipios.some(sel => sel.name === m.name);
@@ -185,13 +169,7 @@ const Subscribe = () => {
                         <div className="animate-fade-in">
                             <h3>Paso 3: Tipos de Polen</h3>
                             <p style={{ color: 'var(--text-secondary)' }}>Selecciona tus alergias.</p>
-                            <div style={{
-                                display: 'flex',
-                                flexWrap: 'wrap',
-                                gap: '0.5rem',
-                                maxHeight: '400px',
-                                overflowY: 'auto'
-                            }}>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', maxHeight: '400px', overflowY: 'auto' }}>
                                 {POLLEN_TYPES.map(p => {
                                     const isSelected = formData.polenes.includes(p);
                                     return renderOption(p, isSelected, () => toggleSelection('polenes', p));
@@ -210,13 +188,7 @@ const Subscribe = () => {
                         <div className="animate-fade-in">
                             <h3>Paso 4: Compuestos del Aire</h3>
                             <p style={{ color: 'var(--text-secondary)' }}>Selecciona los contaminantes a monitorizar.</p>
-                            <div style={{
-                                display: 'flex',
-                                flexWrap: 'wrap',
-                                gap: '0.5rem',
-                                maxHeight: '400px',
-                                overflowY: 'auto'
-                            }}>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', maxHeight: '400px', overflowY: 'auto' }}>
                                 {AIR_COMPOUNDS.map(c => {
                                     const isSelected = formData.airCompounds.includes(c);
                                     return renderOption(c, isSelected, () => toggleSelection('airCompounds', c));
