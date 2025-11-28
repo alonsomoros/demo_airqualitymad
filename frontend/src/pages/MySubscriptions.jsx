@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { TableClient, AzureSASCredential } from '@azure/data-tables';
+import Toast from '../components/Toast';
+import { useToast } from '../hooks/useToast';
 
 const MySubscriptions = () => {
     const navigate = useNavigate();
+    const { toast, showToast, hideToast } = useToast();
     const [email, setEmail] = useState('');
     const [loading, setLoading] = useState(false);
     const [subscriptions, setSubscriptions] = useState(null);
@@ -88,7 +91,7 @@ const MySubscriptions = () => {
 
         } catch (error) {
             console.error("Error consultando Azure Table Storage:", error);
-            alert("Error al consultar las suscripciones. Verifica la consola para más detalles.");
+            showToast("Error al consultar las suscripciones. Verifica la consola para más detalles.", "error");
         } finally {
             setLoading(false);
         }
@@ -121,6 +124,8 @@ const MySubscriptions = () => {
 
     return (
         <div className="container" style={{ paddingTop: '2rem' }}>
+            {toast && <Toast message={toast.message} type={toast.type} onClose={hideToast} />}
+
             <div className="glass-card animate-fade-in" style={{ maxWidth: '800px', margin: '0 auto' }}>
                 <h2 style={{ textAlign: 'center', marginBottom: '2rem' }}>Mis Suscripciones</h2>
 

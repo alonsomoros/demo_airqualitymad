@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import EmailTrigger from '../components/EmailTrigger';
 
 const Home = () => {
     return (
@@ -39,8 +38,6 @@ const Home = () => {
                         </Link>
                     </p>
                 </div>
-
-                <EmailTrigger />
 
                 <div style={{ borderTop: '1px solid var(--glass-border)', paddingTop: '2rem' }}>
                     <h3 style={{ marginBottom: '1.5rem' }}>Conéctate con nosotros</h3>

@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MUNICIPIOS, POLLEN_TYPES, AIR_COMPOUNDS } from '../data/constants';
-import { sendSubscriptionConfirmation } from '../services/emailService';
+import { sendSubscriptionConfirmation, sendTestAlertEmail } from '../services/emailService';
 
 // Paleta de colores "Tipo Pokemon" (Vibrantes pero legibles en dark mode)
 const TYPE_COLORS = [
@@ -19,9 +19,12 @@ const getColorForString = (str) => {
 };
 
 import Modal from '../components/Modal';
+import Toast from '../components/Toast';
+import { useToast } from '../hooks/useToast';
 
 const Subscribe = () => {
     const navigate = useNavigate();
+    const { toast, showToast, hideToast } = useToast();
     const [step, setStep] = useState(1);
     const [searchTerm, setSearchTerm] = useState('');
     const [showPrivacyModal, setShowPrivacyModal] = useState(false);
@@ -98,16 +101,16 @@ const Subscribe = () => {
             if (response.ok) {
                 // Enviar correo de confirmación
                 await sendSubscriptionConfirmation(formData.email, formData);
-                alert("¡Suscripción realizada con éxito!");
-                navigate('/');
+                // Ir al paso 5 en lugar de navegar
+                setStep(5);
             } else {
                 const errorText = await response.text();
                 console.error("Error del servidor:", errorText);
-                alert("Hubo un error al procesar tu suscripción. Por favor, inténtalo de nuevo.");
+                showToast("Hubo un error al procesar tu suscripción. Por favor, inténtalo de nuevo.", "error");
             }
         } catch (error) {
             console.error("Error de red:", error);
-            alert("No se pudo conectar con el servidor. Verifica tu conexión e inténtalo de nuevo.");
+            showToast("No se pudo conectar con el servidor. Verifica tu conexión e inténtalo de nuevo.", "error");
         }
     };
 
@@ -151,11 +154,13 @@ const Subscribe = () => {
                 </p>
             </Modal>
 
+            {toast && <Toast message={toast.message} type={toast.type} onClose={hideToast} />}
+
             <div className="glass-card animate-fade-in" style={{ maxWidth: '800px', margin: '0 auto' }}>
                 <h2 style={{ textAlign: 'center', marginBottom: '2rem' }}>Configura tus Alertas</h2>
 
                 <div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', marginBottom: '2rem' }}>
-                    {[1, 2, 3, 4].map(s => (
+                    {[1, 2, 3, 4, 5].map(s => (
                         <div key={s} style={{
                             width: '10px', height: '10px', borderRadius: '50%',
                             background: step >= s ? 'var(--accent-primary)' : 'var(--glass-border)',
@@ -237,6 +242,57 @@ const Subscribe = () => {
                                 <button type="button" className="btn-secondary" onClick={prevStep}>Atrás</button>
                                 <button type="submit" className="btn-primary">
                                     Confirmar Suscripción
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {step === 5 && (
+                        <div className="animate-fade-in">
+                            <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+                                <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>✅</div>
+                                <h3 style={{ color: 'var(--accent-primary)', marginBottom: '1rem' }}>¡Suscripción Completada!</h3>
+                                <p style={{ color: 'var(--text-secondary)' }}>
+                                    Tu suscripción se ha creado exitosamente. Recibirás un correo de confirmación.
+                                </p>
+                            </div>
+
+                            <div style={{
+                                background: 'linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%)',
+                                border: '1px solid var(--accent-primary)',
+                                borderRadius: '12px',
+                                padding: '2rem',
+                                marginBottom: '2rem'
+                            }}>
+                                <h4 style={{ marginBottom: '1rem', textAlign: 'center' }}>📧 Prueba tus Alertas</h4>
+                                <p style={{ color: 'var(--text-secondary)', textAlign: 'center', marginBottom: '1.5rem', fontSize: '0.95rem' }}>
+                                    ¿Quieres ver cómo se verán las alertas que recibirás? Envía un correo de prueba basado en tus preferencias.
+                                </p>
+                                <button
+                                    type="button"
+                                    className="btn-primary"
+                                    onClick={async () => {
+                                        try {
+                                            await sendTestAlertEmail(formData.email, formData);
+                                            showToast('¡Correo de prueba enviado! Revisa tu bandeja de entrada.', 'success');
+                                        } catch (error) {
+                                            showToast('Hubo un error al enviar el correo de prueba. Inténtalo más tarde.', 'error');
+                                        }
+                                    }}
+                                    style={{ width: '100%', padding: '1rem' }}
+                                >
+                                    ✉️ Enviar Correo de Prueba
+                                </button>
+                            </div>
+
+                            <div style={{ textAlign: 'center' }}>
+                                <button
+                                    type="button"
+                                    className="btn-secondary"
+                                    onClick={() => navigate('/')}
+                                    style={{ padding: '0.8rem 2rem' }}
+                                >
+                                    Volver al Inicio
                                 </button>
                             </div>
                         </div>

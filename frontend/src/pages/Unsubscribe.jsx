@@ -2,9 +2,12 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Modal from '../components/Modal';
 import { sendUnsubscriptionConfirmation } from '../services/emailService';
+import Toast from '../components/Toast';
+import { useToast } from '../hooks/useToast';
 
 const Unsubscribe = () => {
     const navigate = useNavigate();
+    const { toast, showToast, hideToast } = useToast();
     const [email, setEmail] = useState('');
     const [loading, setLoading] = useState(false);
     const [showConfirmModal, setShowConfirmModal] = useState(false);
@@ -30,16 +33,16 @@ const Unsubscribe = () => {
             if (response.ok) {
                 // Enviar correo de confirmación
                 await sendUnsubscriptionConfirmation(email);
-                alert("Tu suscripción ha sido cancelada exitosamente.");
+                showToast("Tu suscripción ha sido cancelada exitosamente.", "success");
                 navigate('/');
             } else {
                 const errorText = await response.text();
                 console.error("Error del servidor:", errorText);
-                alert("Hubo un error al cancelar tu suscripción. Por favor, inténtalo de nuevo.");
+                showToast("Hubo un error al cancelar tu suscripción. Por favor, inténtalo de nuevo.", "error");
             }
         } catch (error) {
             console.error("Error de red:", error);
-            alert("No se pudo conectar con el servidor. Verifica tu conexión e inténtalo de nuevo.");
+            showToast("No se pudo conectar con el servidor. Verifica tu conexión e inténtalo de nuevo.", "error");
         } finally {
             setLoading(false);
         }
@@ -52,6 +55,8 @@ const Unsubscribe = () => {
 
     return (
         <div className="container" style={{ paddingTop: '2rem' }}>
+            {toast && <Toast message={toast.message} type={toast.type} onClose={hideToast} />}
+
             <Modal
                 isOpen={showConfirmModal}
                 onClose={() => setShowConfirmModal(false)}
