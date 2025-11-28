@@ -1,93 +1,285 @@
-# demo_airqualitymad
+# 🌤️ Aire Madrid
 
+<div align="center">
 
+**Sistema de Monitorización de Calidad del Aire y Polen en la Comunidad de Madrid**
 
-## Getting started
+[![React](https://img.shields.io/badge/React-18.3.1-61DAFB?style=for-the-badge&logo=react&logoColor=white)](https://reactjs.org/)
+[![Vite](https://img.shields.io/badge/Vite-5.4.10-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Python](https://img.shields.io/badge/Python-3.x-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Azure](https://img.shields.io/badge/Azure-Table_Storage-0078D4?style=for-the-badge&logo=microsoft-azure&logoColor=white)](https://azure.microsoft.com/)
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+[Características](#-características) • [Tecnologías](#️-tecnologías) • [Instalación](#-instalación) • [Uso](#-uso) • [Estructura](#-estructura-del-proyecto) • [Equipo](#-equipo)
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+</div>
 
-## Add your files
+---
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+## 📋 Descripción
+
+**Aire Madrid** es una aplicación web que permite a los usuarios monitorizar en tiempo real la calidad del aire y los niveles de polen en la Comunidad de Madrid. Los usuarios pueden suscribirse para recibir alertas personalizadas por correo electrónico cuando se detecten niveles elevados en las zonas y contaminantes de su interés.
+
+### ✨ Características
+
+- 🔔 **Alertas Personalizadas**: Suscripción a notificaciones por email basadas en ubicación y preferencias
+- 🗺️ **Múltiples Municipios**: Selección de múltiples zonas de la Comunidad de Madrid
+- 🌸 **Monitorización de Polen**: Seguimiento de diferentes tipos de polen (gramíneas, olivo, plátano, etc.)
+- 💨 **Calidad del Aire**: Medición de contaminantes (PM2.5, Ozono, NO₂, etc.)
+- 📧 **Correos HTML Profesionales**: Emails con diseño responsive y gradientes modernos
+- 🎨 **Interfaz Moderna**: UI con glassmorphism, animaciones suaves y dark mode
+- 🔒 **Privacidad**: Modal de consentimiento RGPD y gestión transparente de datos
+
+---
+
+## 🛠️ Tecnologías
+
+### Frontend
+- **React 18.3** - Framework UI
+- **Vite** - Build tool y dev server
+- **React Router DOM** - Navegación SPA
+- **Azure Data Tables Client** - Conexión con Azure Table Storage
+
+### Backend
+- **Python 3.x** - Scripts ETL
+- **Azure Table Storage** - Base de datos NoSQL
+- **Azure Logic Apps** - Envío de emails automatizado
+- **Requests** - HTTP calls a APIs externas
+
+### Datos
+- **API Datos Abiertos CAM** - Datos de calidad del aire y polen
+- **Azure SAS Tokens** - Autenticación segura
+
+---
+
+## 🚀 Instalación
+
+### Prerrequisitos
+
+```bash
+# Node.js 18+ y npm
+node --version
+npm --version
+
+# Python 3.x
+python --version
+```
+
+### 1. Clonar el Repositorio
+
+```bash
+git clone https://github.com/alonsomoros/demo_airqualitymad.git
+cd demo_airqualitymad
+```
+
+### 2. Configurar Variables de Entorno
+
+Crea un archivo `.env` en la raíz del proyecto:
+
+```env
+# Azure Storage
+AZURE_STORAGE_ACCESS_KEY=your_storage_access_key_here
+
+# Azure Table SAS URL
+VITE_AZURE_TABLE_SAS_URL=your_sas_url_here
+```
+
+### 3. Instalar Dependencias Python
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Instalar Dependencias del Frontend
+
+```bash
+cd frontend
+npm install
+```
+
+---
+
+## 💻 Uso
+
+### Ejecutar el Frontend
+
+```bash
+cd frontend
+npm run dev
+```
+
+La aplicación estará disponible en `http://localhost:5173`
+
+### Ejecutar el Script de Ingesta de Datos
+
+```bash
+python fetch_data.py
+```
+
+Este script:
+1. Obtiene datos de calidad del aire de la API de la Comunidad de Madrid
+2. Obtiene datos de polen
+3. Transforma y filtra los datos (último mes)
+4. Los guarda en Azure Table Storage
+
+### Generar SAS Token
+
+```bash
+python generate_sas.py
+```
+
+Genera un nuevo SAS token para acceso a Azure Table Storage (válido por 1 año).
+
+---
+
+## 📁 Estructura del Proyecto
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.etsisi.upm.es/airqualitymad/demo_airqualitymad.git
-git branch -M main
-git push -uf origin main
+demo_airqualitymad/
+├── frontend/                    # Aplicación React
+│   ├── src/
+│   │   ├── components/         # Componentes reutilizables
+│   │   │   ├── Modal.jsx       # Modal genérico
+│   │   │   └── Toast.jsx       # Notificaciones toast
+│   │   ├── hooks/              # Custom hooks
+│   │   │   └── useToast.js     # Hook para notificaciones
+│   │   ├── pages/              # Páginas de la aplicación
+│   │   │   ├── Home.jsx        # Página principal
+│   │   │   ├── Subscribe.jsx   # Formulario de suscripción (5 pasos)
+│   │   │   ├── Unsubscribe.jsx # Cancelar suscripción
+│   │   │   └── MySubscriptions.jsx # Ver alertas actuales
+│   │   ├── services/           # Servicios API
+│   │   │   └── emailService.js # Lógica de envío de emails
+│   │   ├── data/               # Constantes y datos estáticos
+│   │   │   └── constants.js    # Municipios, polen, contaminantes
+│   │   ├── App.jsx             # Componente raíz con routing
+│   │   └── index.css           # Estilos globales
+│   ├── package.json
+│   └── vite.config.js
+├── fetch_data.py               # Script ETL principal
+├── generate_sas.py             # Generador de SAS tokens
+├── requirements.txt            # Dependencias Python
+├── email_1.json               # Email de prueba - Nivel Medio
+├── email_2.json               # Email de prueba - Nivel Alto
+├── email_3.json               # Email de prueba - Nivel Bajo
+└── README.md
 ```
 
-## Integrate with your tools
+---
 
-- [ ] [Set up project integrations](https://gitlab.etsisi.upm.es/airqualitymad/demo_airqualitymad/-/settings/integrations)
+## 🎯 Flujo de Usuario
 
-## Collaborate with your team
+### Suscripción
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+1. **Paso 1**: Introducir email
+2. **Paso 2**: Seleccionar municipios (con buscador)
+3. **Paso 3**: Seleccionar tipos de polen (opcional)
+4. **Paso 4**: Seleccionar contaminantes del aire (opcional)
+5. **Paso 5**: Confirmación + Opción de enviar email de prueba
 
-## Test and Deploy
+### Notificaciones
 
-Use the built-in continuous integration in GitLab.
+Los usuarios reciben 3 tipos de emails:
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+- ✅ **Email de Confirmación**: Al suscribirse (con resumen de preferencias)
+- 👋 **Email de Cancelación**: Al darse de baja
+- ⚠️ **Email de Alerta**: Cuando se detectan niveles elevados (incluye datos de aire y polen)
 
-***
+---
 
-# Editing this README
+## 🎨 Diseño
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+### Paleta de Colores
 
-## Suggestions for a good README
+```css
+--bg-primary: #0f172a (Dark Blue)
+--accent-primary: #667eea (Purple)
+--accent-secondary: #764ba2 (Deep Purple)
+```
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+### Características Visuales
 
-## Name
-Choose a self-explaining name for your project.
+- **Glassmorphism**: Tarjetas con efecto cristal
+- **Gradientes**: Fondos y botones con gradientes vibrantes
+- **Animaciones**: Transiciones suaves y micro-animaciones
+- **Toast Personalizados**: Notificaciones con gradientes según tipo (success/error/info/warning)
+- **Dark Mode**: Diseño optimizado para modo oscuro
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+---
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+## 🔧 Configuración Azure
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+### Azure Table Storage
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+Tablas necesarias:
+- `userConfig` - Almacena configuraciones de usuarios
+- `airQuality` - Datos de calidad del aire
+- `pollenData` - Datos de polen
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+### Azure Logic App
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+Endpoint configurado para recibir peticiones HTTP y enviar emails con HTML personalizado.
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+**Formato del payload**:
+```json
+{
+  "email": "usuario@ejemplo.com",
+  "html_content": "<html>...</html>"
+}
+```
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+---
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+## 📧 Emails de Prueba
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+El proyecto incluye 3 emails de prueba pre-generados en formato JSON:
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+- `email_1.json` - Alerta Nivel **Medio** (PM2.5)
+- `email_2.json` - Alerta Nivel **Alto** (Ozono)
+- `email_3.json` - Alerta Nivel **Bajo** (NO₂)
 
-## License
-For open source projects, say how it is licensed.
+### Probar con cURL
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+```bash
+curl -X POST "https://prod-03.spaincentral.logic.azure.com:443/workflows/.../invoke..." \
+  -H "Content-Type: application/json" \
+  -d @email_1.json
+```
+
+---
+
+## 👥 Equipo
+
+<table>
+  <tr>
+    <td align="center">
+      <a href="https://www.linkedin.com/in/alonso-moros-villalba-301904275/">
+        <img src="https://img.shields.io/badge/LinkedIn-Alonso_Moros-0077B5?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn Alonso"/>
+      </a>
+      <br />
+      <a href="https://github.com/alonsomoros">
+        <img src="https://img.shields.io/badge/GitHub-alonsomoros-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Alonso"/>
+      </a>
+    </td>
+    <td align="center">
+      <a href="https://www.linkedin.com/in/juanestebanmateos/">
+        <img src="https://img.shields.io/badge/LinkedIn-Juan_Esteban-0077B5?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn Juan"/>
+      </a>
+    </td>
+  </tr>
+</table>
+
+---
+
+## 📄 Licencia
+
+© 2025 Aire Madrid Project. Todos los derechos reservados.
+
+---
+
+<div align="center">
+
+**[⬆ Volver arriba](#-aire-madrid)**
+
+Hecho con ❤️ para la Comunidad de Madrid
+
+</div>
