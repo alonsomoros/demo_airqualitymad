@@ -14,7 +14,7 @@ API_URL = "https://ciudadesabiertas.madrid.es/dynamicAPI/API/query/calair_tiempo
 STORAGE_ACCOUNT_NAME = "calidadmad"
 STORAGE_ACCESS_KEY = os.getenv("AZURE_STORAGE_ACCESS_KEY")
 AIR_TABLE_NAME = "airData"
-POLLEN_TABLE_NAME = "pollenData"
+POLLEN_TABLE_NAME = "patataFrita"
 
 
 # Mapeos para transformar códigos a nombres legibles
@@ -91,11 +91,11 @@ def transform_pollen_record(record):
 
 def filter_yesterday_data(records, date_field='fecha', is_air_quality=False):
     """
-    Filtra registros para quedarse solo con los de ayer.
+    Filtra registros para quedarse solo con los del último mes de datos disponibles.
     
     Args:
         records: Lista de registros a filtrar
-        date_field: Nombre del campo de fecha ('fecha' para polen, None para aire)
+        date_field: Nombre del campo de fecha ('fecha_lectura' para polen, None para aire)
         is_air_quality: True si son datos de calidad del aire (usa ANO, MES, DIA)
     
     Returns:
@@ -103,28 +103,63 @@ def filter_yesterday_data(records, date_field='fecha', is_air_quality=False):
     """
     from datetime import datetime, timedelta
     
-    # Calcular la fecha de ayer
-    yesterday = datetime.now() - timedelta(days=1)
-    yesterday_str = yesterday.strftime('%Y-%m-%d')
+    if not records:
+        return []
+    
+    # Para datos de polen, encontrar la fecha más reciente en los datos
+    if not is_air_quality:
+        try:
+            # Obtener todas las fechas válidas
+            valid_dates = []
+            for record in records:
+                date_str = record.get(date_field, '')
+                if date_str:
+                    try:
+                        valid_dates.append(datetime.strptime(date_str[:10], '%Y-%m-%d'))
+                    except (ValueError, TypeError):
+                        pass
+            
+            if not valid_dates:
+                return []
+            
+            # Usar la fecha más reciente en los datos como referencia
+            most_recent = max(valid_dates)
+            month_ago = most_recent - timedelta(days=30)
+            
+            print(f"  Filtrando polen desde {month_ago.strftime('%Y-%m-%d')} hasta {most_recent.strftime('%Y-%m-%d')}")
+            
+            filtered = []
+            for record in records:
+                try:
+                    date_str = record.get(date_field, '')
+                    if date_str:
+                        record_date = datetime.strptime(date_str[:10], '%Y-%m-%d')
+                        if month_ago <= record_date <= most_recent:
+                            filtered.append(record)
+                except (ValueError, TypeError):
+                    pass
+            
+            return filtered
+        except Exception as e:
+            print(f"  Error filtrando polen: {e}")
+            return []
+    
+    # Para datos de calidad del aire, usar fecha actual
+    today = datetime.now()
+    month_ago = today - timedelta(days=30)
     
     filtered = []
-    
-    if is_air_quality:
-        # Para datos de calidad del aire: ANO, MES, DIA
-        year = yesterday.strftime('%Y')
-        month = yesterday.strftime('%m').lstrip('0') or '0'  # Eliminar cero inicial
-        day = yesterday.strftime('%d').lstrip('0') or '0'    # Eliminar cero inicial
-        
-        for record in records:
-            if (record.get('ANO') == year and 
-                record.get('MES') == month and 
-                record.get('DIA') == day):
+    for record in records:
+        try:
+            record_date = datetime(
+                int(record.get('ANO', 0)),
+                int(record.get('MES', 0)),
+                int(record.get('DIA', 0))
+            )
+            if month_ago <= record_date <= today:
                 filtered.append(record)
-    else:
-        # Para datos de polen: campo 'fecha' en formato 'YYYY-MM-DD'
-        for record in records:
-            if record.get(date_field, '').startswith(yesterday_str):
-                filtered.append(record)
+        except (ValueError, TypeError):
+            pass
     
     return filtered
 
@@ -144,15 +179,20 @@ def get_table_client(table_name):
     try:
         connection_string = f"DefaultEndpointsProtocol=https;AccountName={STORAGE_ACCOUNT_NAME};AccountKey={STORAGE_ACCESS_KEY};EndpointSuffix=core.windows.net"
         table_service = TableServiceClient.from_connection_string(connection_string)
-        table_client = table_service.get_table_client(table_name)
         
         # Crear tabla si no existe
         try:
             table_service.create_table(table_name)
-            print(f"Tabla '{table_name}' creada.")
-        except Exception:
-            pass  # La tabla ya existe
-            
+            print(f"Tabla '{table_name}' creada exitosamente.")
+        except Exception as e:
+            error_msg = str(e)
+            if "already exists" in error_msg or "TableAlreadyExists" in error_msg:
+                print(f"Tabla '{table_name}' ya existe.")
+            else:
+                print(f"Advertencia al crear tabla '{table_name}': {e}")
+        
+        # Obtener cliente de la tabla
+        table_client = table_service.get_table_client(table_name)
         return table_client
     except Exception as e:
         print(f"Error al conectar con Azure Table Storage: {e}")
@@ -213,7 +253,7 @@ def save_air_data_to_table(data):
     print(f"Se han guardado {count} registros de aire exitosamente.")
 
 def save_pollen_data_to_table(data):
-    """Guarda datos de polen en Azure Table Storage"""
+    """Guarda datos de polen en Azure Table Storage usando batch operations"""
     if not data or 'data' not in data:
         print("No hay registros de polen para guardar.")
         return
@@ -229,28 +269,66 @@ def save_pollen_data_to_table(data):
     if not table_client:
         return
 
-    print("Insertando registros de polen en Azure Table Storage...")
+    print("Insertando registros de polen en Azure Table Storage (usando batch operations)...")
     count = 0
+    batch = []
+    batch_size = 100  # Azure Table Storage permite hasta 100 operaciones por batch
+    
     for record in records:
         try:
-            # PartitionKey: Usamos captador (zona)
-            # RowKey: Combinación de fecha + tipo + UUID
+            # Limpiar fecha (solo YYYY-MM-DD) y tipo (sin caracteres especiales)
+            fecha_clean = record.get('fecha_lectura', '')[:10]
+            tipo_clean = record.get('tipo_polinico', '').replace('/', '-').replace(' ', '_')
+            
             entity = {
                 'PartitionKey': record.get('captador', 'unknown'),
-                'RowKey': f"{record.get('fecha', '')}_{record.get('tipo', '')}_{uuid.uuid4()}",
+                'RowKey': f"{fecha_clean}_{tipo_clean}_{uuid.uuid4()}",
                 'captador': record.get('captador', ''),
-                'fecha': record.get('fecha', ''),
-                'tipo': record.get('tipo', ''),
-                'valor': str(record.get('valor', '')),  # Convertir a string para Table Storage
+                'fecha_lectura': record.get('fecha_lectura', ''),
+                'tipo_polinico': record.get('tipo_polinico', ''),
+                'granos_de_polen_x_metro_cubico': str(record.get('granos_de_polen_x_metro_cubico', '')),
                 'timestamp': datetime.utcnow().isoformat()
             }
             
-            table_client.create_entity(entity=entity)
-            count += 1
+            batch.append(('create', entity))
+            
+            # Cuando el batch alcanza el tamaño máximo, enviarlo
+            if len(batch) >= batch_size:
+                try:
+                    table_client.submit_transaction(batch)
+                    count += len(batch)
+                    print(f"  Insertados {count}/{len(records)} registros...")
+                    batch = []
+                except Exception as e:
+                    print(f"Error en batch: {e}")
+                    # Si falla el batch, intentar insertar uno por uno
+                    for op, ent in batch:
+                        try:
+                            table_client.create_entity(entity=ent)
+                            count += 1
+                        except Exception as e2:
+                            print(f"Error insertando registro individual: {e2}")
+                    batch = []
+                    
         except Exception as e:
-            print(f"Error insertando registro de polen: {e}")
+            print(f"Error preparando registro de polen: {e}")
+    
+    # Insertar el último batch si queda alguno
+    if batch:
+        try:
+            table_client.submit_transaction(batch)
+            count += len(batch)
+        except Exception as e:
+            print(f"Error en último batch: {e}")
+            for op, ent in batch:
+                try:
+                    table_client.create_entity(entity=ent)
+                    count += 1
+                except Exception as e2:
+                    print(f"Error insertando registro individual: {e2}")
 
     print(f"Se han guardado {count} registros de polen exitosamente.")
+
 
 
 def print_sample_data(data, num_samples=3):
@@ -292,8 +370,8 @@ if __name__ == "__main__":
         print("Transformando registros de calidad del aire...")
         air_data['records'] = [transform_air_quality_record(record) for record in air_data['records']]
         
-        # Filtrar solo datos de ayer
-        print("Filtrando datos de ayer...")
+        # Filtrar solo datos del último mes
+        print("Filtrando datos del último mes...")
         original_count = len(air_data['records'])
         air_data['records'] = filter_yesterday_data(air_data['records'], is_air_quality=True)
         print(f"Registros filtrados: {len(air_data['records'])} de {original_count}")
@@ -311,10 +389,10 @@ if __name__ == "__main__":
             print("Transformando registros de polen...")
             pollen_data['data'] = [transform_pollen_record(record) for record in pollen_data['data']]
             
-            # Filtrar solo datos de ayer
-            print("Filtrando datos de ayer...")
+            # Filtrar solo datos del último mes disponible
+            print("Filtrando datos del último mes disponible...")
             original_count = len(pollen_data['data'])
-            pollen_data['data'] = filter_yesterday_data(pollen_data['data'], date_field='fecha', is_air_quality=False)
+            pollen_data['data'] = filter_yesterday_data(pollen_data['data'], date_field='fecha_lectura', is_air_quality=False)
             print(f"Registros filtrados: {len(pollen_data['data'])} de {original_count}")
         
         print_sample_data(pollen_data) 
